@@ -8,20 +8,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit();
 }
 
-$user_id   = isset($_GET['user_id']) && (int)$_GET['user_id'] > 0 ? (int)$_GET['user_id'] : 1;
 $profileID = isset($_GET['profileID']) && (int)$_GET['profileID'] > 0 ? (int)$_GET['profileID'] : null;
 
 try {
     $sql = 'SELECT eventID, user_id, profileID, eventName, trackName, eventDate, notes
-            FROM race_events
-            WHERE user_id = :user_id';
+            FROM race_events';
     if ($profileID !== null) {
-        $sql .= ' AND profileID = :profileID';
+        $sql .= ' WHERE profileID = :profileID';
     }
     $sql .= ' ORDER BY eventDate DESC, eventID DESC';
 
     $statement = $db->prepare($sql);
-    $statement->bindValue(':user_id', $user_id, PDO::PARAM_INT);
     if ($profileID !== null) {
         $statement->bindValue(':profileID', $profileID, PDO::PARAM_INT);
     }

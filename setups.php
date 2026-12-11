@@ -56,6 +56,7 @@ try {
                 eventID,
                 tireSizeLF, tireSizeRF, tireSizeLR, tireSizeRR,
                 tirePressureLF, tirePressureRF, tirePressureLR, tirePressureRR,
+                weightLF, weightRF, weightLR, weightRR, leftWeight,
                 frontStagger, rearStagger,
                 crossWeight, totalWeight,
                 notes, user_id
@@ -63,6 +64,7 @@ try {
                 :eventID,
                 :tireSizeLF, :tireSizeRF, :tireSizeLR, :tireSizeRR,
                 :tirePressureLF, :tirePressureRF, :tirePressureLR, :tirePressureRR,
+                :weightLF, :weightRF, :weightLR, :weightRR, :leftWeight,
                 :frontStagger, :rearStagger,
                 :crossWeight, :totalWeight,
                 :notes, :user_id
@@ -71,10 +73,11 @@ try {
             $stmt = $db->prepare($sql);
             $stmt->execute(bindSetupParams($data, $db));
 
+            $newId = (int)$db->lastInsertId();
             http_response_code(201);
             echo json_encode([
-                'id' => (int)$db->lastInsertId(),
-                'setupID' => (int)$db->lastInsertId(),
+                'id' => $newId,
+                'setupID' => $newId,
                 'message' => 'Setup created'
             ]);
             break;
@@ -102,6 +105,11 @@ try {
                 tirePressureRF = :tirePressureRF,
                 tirePressureLR = :tirePressureLR,
                 tirePressureRR = :tirePressureRR,
+                weightLF = :weightLF,
+                weightRF = :weightRF,
+                weightLR = :weightLR,
+                weightRR = :weightRR,
+                leftWeight = :leftWeight,
                 frontStagger = :frontStagger,
                 rearStagger = :rearStagger,
                 crossWeight = :crossWeight,
@@ -161,6 +169,11 @@ function resolveEventId(array $data, PDO $db): int {
 }
 
 function formatSetupRow(array $row): array {
+    $wLF = (float)($row['weightLF'] ?? 0);
+    $wRF = (float)($row['weightRF'] ?? 0);
+    $wLR = (float)($row['weightLR'] ?? 0);
+    $wRR = (float)($row['weightRR'] ?? 0);
+
     return [
         'id' => (int)$row['setupID'],
         'setupID' => (int)$row['setupID'],
@@ -180,15 +193,19 @@ function formatSetupRow(array $row): array {
             'lr' => (float)($row['tirePressureLR'] ?? 0),
             'rr' => (float)($row['tirePressureRR'] ?? 0),
         ],
+        'cornerWeights' => [
+            'lf' => $wLF,
+            'rf' => $wRF,
+            'lr' => $wLR,
+            'rr' => $wRR,
+        ],
+        'weightLF' => $wLF,
+        'weightRF' => $wRF,
+        'weightLR' => $wLR,
+        'weightRR' => $wRR,
+        'leftWeight' => (float)($row['leftWeight'] ?? ($wLF + $wLR)),
         'frontStagger' => (float)($row['frontStagger'] ?? 0),
         'rearStagger' => (float)($row['rearStagger'] ?? 0),
-        'weightLF' => (float)($row['weightLF'] ?? 0),
-        'weightRF' => (float)($row['weightRF'] ?? 0),
-        'weightLR' => (float)($row['weightLR'] ?? 0),
-        'weightRR' => (float)($row['weightRR'] ?? 0),
-        'leftWeight' => (float)($row['leftWeight'] ?? 0),
-        'gearRatio' => $row['gearRatio'] ?? '',
-        'notes' => $row['notes'] ?? '',
         'crossWtPercent' => (float)($row['crossWeight'] ?? 0),
         'totalWtLbs' => (float)($row['totalWeight'] ?? 0),
         'notes' => $row['notes'] ?? '',
@@ -198,7 +215,13 @@ function formatSetupRow(array $row): array {
 function bindSetupParams(array $data, PDO $db): array {
     $tires = $data['tireSizes'] ?? [];
     $pressures = $data['pressures'] ?? [];
+    $weights = $data['cornerWeights'] ?? [];
     $userId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+
+    $wLF = (float)($weights['lf'] ?? $data['weightLF'] ?? 0);
+    $wRF = (float)($weights['rf'] ?? $data['weightRF'] ?? 0);
+    $wLR = (float)($weights['lr'] ?? $data['weightLR'] ?? 0);
+    $wRR = (float)($weights['rr'] ?? $data['weightRR'] ?? 0);
 
     return [
         ':eventID' => resolveEventId($data, $db),
@@ -210,6 +233,11 @@ function bindSetupParams(array $data, PDO $db): array {
         ':tirePressureRF' => (float)($pressures['rf'] ?? 0),
         ':tirePressureLR' => (float)($pressures['lr'] ?? 0),
         ':tirePressureRR' => (float)($pressures['rr'] ?? 0),
+        ':weightLF' => $wLF,
+        ':weightRF' => $wRF,
+        ':weightLR' => $wLR,
+        ':weightRR' => $wRR,
+        ':leftWeight' => (float)($data['leftWeight'] ?? ($wLF + $wLR)),
         ':frontStagger' => (float)($data['frontStagger'] ?? 0),
         ':rearStagger' => (float)($data['rearStagger'] ?? 0),
         ':crossWeight' => (float)($data['crossWtPercent'] ?? 0),
